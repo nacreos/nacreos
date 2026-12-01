@@ -1,4 +1,4 @@
-FILES = ./build/kernel.asm.o ./build/kernel.o ./build/idt/idt.asm.o ./build/idt/idt.o ./build/memory/memory.o ./build/io/io.asm.o ./build/memory/heap/heap.o ./build/memory/heap/kheap.o ./build/memory/paging/paging.o ./build/memory/paging/paging.asm.o
+FILES = ./build/kernel.asm.o ./build/kernel.o ./build/terminal/terminal.o ./build/idt/idt.asm.o ./build/idt/idt.o ./build/memory/memory.o ./build/io/io.asm.o ./build/memory/heap/heap.o ./build/memory/heap/kheap.o ./build/memory/paging/paging.o ./build/memory/paging/paging.asm.o
 INCLUDES = -I./src
 FLAGS = -g -ffreestanding -falign-jumps -falign-functions -falign-labels -falign-loops -fstrength-reduce -fomit-frame-pointer -finline-functions -Wno-unused-functions -fno-builtin -Werror -Wno-unused-label -Wno-cpp -Wno-unused-parameter -nostdlib -nostartfiles -nodefaultlibs -Wall -O0 -Iinc
 .PHONY: build clean run
@@ -13,13 +13,16 @@ FLAGS = -g -ffreestanding -falign-jumps -falign-functions -falign-labels -falign
 ./build/kernel.asm.o: ./src/kernel.asm
 	mkdir -p ./bin ./build
 	nasm -f elf -g ./src/kernel.asm -o ./build/kernel.asm.o
-./build/kernel.o: ./src/kernel.c ./src/kernel.h ./src/memory/paging/paging.h
+./build/kernel.o: ./src/kernel.c ./src/kernel.h ./src/terminal/terminal.h ./src/memory/paging/paging.h
 	mkdir -p ./build
 	i686-elf-gcc $(INCLUDES) $(FLAGS) -c ./src/kernel.c -o ./build/kernel.o
+./build/terminal/terminal.o: ./src/terminal/terminal.c ./src/terminal/terminal.h
+	mkdir -p ./build/terminal
+	i686-elf-gcc $(INCLUDES) $(FLAGS) -c ./src/terminal/terminal.c -o ./build/terminal/terminal.o
 ./build/idt/idt.asm.o: ./src/idt/idt.asm
 	mkdir -p ./bin ./build/idt
 	nasm -f elf -g ./src/idt/idt.asm -o ./build/idt/idt.asm.o
-./build/idt/idt.o: ./src/idt/idt.c ./src/idt/idt.h ./src/config.h ./src/kernel.h ./src/memory/memory.h
+./build/idt/idt.o: ./src/idt/idt.c ./src/idt/idt.h ./src/config.h ./src/terminal/terminal.h ./src/memory/memory.h
 	mkdir -p ./build/idt
 	i686-elf-gcc $(INCLUDES) -I./src/idt $(FLAGS) -c ./src/idt/idt.c -o ./build/idt/idt.o
 ./build/memory/memory.o: ./src/memory/memory.c ./src/memory/memory.h
@@ -31,7 +34,7 @@ FLAGS = -g -ffreestanding -falign-jumps -falign-functions -falign-labels -falign
 ./build/memory/heap/heap.o: ./src/memory/heap/heap.c ./src/memory/heap/heap.h
 	mkdir -p ./build/memory/heap
 	i686-elf-gcc $(INCLUDES) -I./src/memory/heap $(FLAGS) -c ./src/memory/heap/heap.c -o ./build/memory/heap/heap.o
-./build/memory/heap/kheap.o: ./src/memory/heap/kheap.c ./src/memory/heap/kheap.h
+./build/memory/heap/kheap.o: ./src/memory/heap/kheap.c ./src/memory/heap/kheap.h ./src/terminal/terminal.h
 	mkdir -p ./build/memory/heap
 	i686-elf-gcc $(INCLUDES) -I./src/memory/heap $(FLAGS) -c ./src/memory/heap/kheap.c -o ./build/memory/heap/kheap.o
 ./build/memory/paging/paging.o: ./src/memory/paging/paging.c ./src/memory/paging/paging.h ./src/memory/heap/kheap.h
@@ -43,7 +46,7 @@ FLAGS = -g -ffreestanding -falign-jumps -falign-functions -falign-labels -falign
 
 clean:
 	rm -f ./bin/boot.bin ./bin/kernel.bin ./bin/os.bin \
-		./build/kernel.asm.o ./build/kernel.o ./build/kernelfull.o \
+		./build/kernel.asm.o ./build/kernel.o ./build/terminal/terminal.o ./build/kernelfull.o \
 		./build/idt/idt.asm.o ./build/idt/idt.o ./build/io/io.asm.o \
 		./build/memory/memory.o \
 		./build/memory/heap/heap.o ./build/memory/heap/kheap.o \

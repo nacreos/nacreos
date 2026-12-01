@@ -1,8 +1,8 @@
 #include "idt.h"
 #include "config.h"
 #include "io/io.h"
-#include "kernel.h"
 #include "memory/memory.h"
+#include "terminal/terminal.h"
 #include <stdint.h>
 
 extern void idt_load(struct idtr_desc *ptr);
