@@ -5,21 +5,24 @@
 #include <stddef.h>
 #include <stdint.h>
 
-uint16_t *video_mem = 0;
-uint16_t terminal_row = 0;
-uint16_t terminal_col = 0;
-
 static struct paging_4gb_chunk *kernel_chunk = 0;
 
-uint16_t terminal_make_char(char c, char color) {
-  return (color << 8) | c; // endianess is little so this will give char|color
-}
-
+/// String Utilites ///
 size_t strlen(const char *str) {
   size_t len = 0;
   while (str[len] != '\0')
     len++;
   return len;
+}
+
+/// Terminal Printing Utilities ///
+uint16_t *video_mem = 0;
+uint16_t terminal_row = 0;
+uint16_t terminal_col = 0;
+
+uint16_t terminal_make_char(char c, char color) {
+  return (color << 8) | c; // endianess is little so this will give char|color
+                           // (stupid intel endianess)
 }
 
 void terminal_putchar(int x, int y, char c, char color) {
@@ -59,32 +62,38 @@ void terminal_initialize() {
       terminal_putchar(x, y, ' ', 0);
 }
 
-void status_message(const char *str) {
-  terminal_print("nacreOs: ", 11);
+void terminal_status_message(const char *str) {
+  terminal_print("nacreOS: ", 11);
   terminal_println(str, 15);
 }
 
+void terminal_error_message(const char *str) {
+  terminal_print("nacreOS:", 4);
+  terminal_println(str, 15);
+}
+
+/// Kernel ///
 void kernel_main() {
   terminal_initialize();
-  terminal_println("Hello World! nacreOs has booted!", 13);
+  terminal_println("Hello World! nacreOS has booted!", 13);
 
   // initialize the kheap
-  status_message("Initilaizing KHeap.");
+  terminal_status_message("Initilaizing KHeap.");
   kheap_init();
 
   // initialize the idt
-  status_message("Initilaizing IDT.");
+  terminal_status_message("Initilaizing IDT.");
   idt_init();
 
   // set up paging (kheap must be initialized first)
-  status_message("Initializing paging.");
+  terminal_status_message("Initializing paging.");
   kernel_chunk = paging_new_4gb(PAGING_IS_WRITEABLE | PAGING_IS_PRESENT |
                                 PAGING_ACCESS_FROM_ALL);
   paging_switch(paging_4gb_chunk_get_directory(kernel_chunk));
   enable_paging();
-  status_message("Paging enabled.");
+  terminal_status_message("Paging enabled.");
 
   // start listening for interrupts
   enable_interrupts();
-  status_message("Enabled interrupts.");
+  terminal_status_message("Enabled interrupts.");
 }

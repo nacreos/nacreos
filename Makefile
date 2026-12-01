@@ -40,6 +40,7 @@ FLAGS = -g -ffreestanding -falign-jumps -falign-functions -falign-labels -falign
 ./build/memory/paging/paging.asm.o: ./src/memory/paging/paging.asm
 	mkdir -p ./build/memory/paging
 	nasm -f elf -g ./src/memory/paging/paging.asm -o ./build/memory/paging/paging.asm.o
+
 clean:
 	rm -f ./bin/boot.bin ./bin/kernel.bin ./bin/os.bin \
 		./build/kernel.asm.o ./build/kernel.o ./build/kernelfull.o \

@@ -18,7 +18,7 @@ void no_interrupt_handler() { outb(0x20, 0x20); }
 struct idt_desc idt_descriptors[NACREOS_TOTAL_INTERRUPTS];
 struct idtr_desc idtr_descriptor;
 
-void idt_zero() { terminal_println("Divide by zero", 4); }
+void idt_zero() { terminal_error_message("Divide by zero"); }
 
 void idt_set(int interrupt_no, void *address) {
   struct idt_desc *desc = &idt_descriptors[interrupt_no];
