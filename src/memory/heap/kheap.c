@@ -2,6 +2,7 @@
 #include "config.h"
 #include "heap.h"
 #include "kernel.h"
+#include "memory/memory.h"
 
 struct heap kernel_heap;
 struct heap_table kernel_heap_table;
@@ -23,5 +24,15 @@ void kheap_init() {
 }
 
 void *kmalloc(size_t size) { return heap_malloc(&kernel_heap, size); }
+
+// like kmalloc, but the returned memory is zeroed (paging needs this)
+void *kzalloc(size_t size) {
+  void *ptr = kmalloc(size);
+  if (!ptr)
+    return 0;
+
+  memset(ptr, 0x00, size);
+  return ptr;
+}
 
 void kfree(void *ptr) { heap_free(&kernel_heap, ptr); }
