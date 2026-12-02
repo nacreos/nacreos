@@ -22,14 +22,30 @@ _start :
     out 0x92, al
     ; done
 
+    ; Remap both 8259 PICs so hardware IRQs do not overlap CPU exceptions.
     mov al, 00010001b
     out 0x20, al
+    out 0xA0, al
 
     mov al, 0x20
     out 0x21, al
+    mov al, 0x28
+    out 0xA1, al
 
-    mov al, 00000001b
+    mov al, 0x04
     out 0x21, al
+    mov al, 0x02
+    out 0xA1, al
+
+    mov al, 0x01
+    out 0x21, al
+    out 0xA1, al
+
+    ; Enable timer, keyboard, and cascade IRQs; mask other lines for now.
+    mov al, 0xF8
+    out 0x21, al
+    mov al, 0xFF
+    out 0xA1, al
 
     call kernel_main
     jmp $

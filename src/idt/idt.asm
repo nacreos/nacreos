@@ -1,11 +1,15 @@
 section .asm
 
 extern int21h_handler
-extern no_interrupt_handler
+extern irq_master_handler
+extern irq_slave_handler
 
 global int21h
 global idt_load
 global no_interrupt
+global irq_master
+global irq_slave
+global exception_halt
 global enable_interrupts
 global disable_interrupts
 
@@ -31,21 +35,28 @@ idt_load:
     ret
 
 int21h:
-    cli ; suspend interrupt handling
-
     pushad
     call int21h_handler
     popad
-
-    sti ; resume interrupt handling
     iret
 
 no_interrupt:
-    cli ; suspend interrupt handling
-
-    pushad
-    call no_interrupt_handler
-    popad
-
-    sti ; resume interrupt handling
     iret
+
+irq_master:
+    pushad
+    call irq_master_handler
+    popad
+    iret
+
+irq_slave:
+    pushad
+    call irq_slave_handler
+    popad
+    iret
+
+exception_halt:
+    cli
+.halt:
+    hlt
+    jmp .halt
