@@ -1,10 +1,9 @@
 #include "kernel.h"
-#include "terminal/terminal.h"
+#include "disk/disk.h"
 #include "idt/idt.h"
 #include "memory/heap/kheap.h"
 #include "memory/paging/paging.h"
-#include <stddef.h>
-#include <stdint.h>
+#include "terminal/terminal.h"
 
 static struct paging_4gb_chunk *kernel_chunk = 0;
 
