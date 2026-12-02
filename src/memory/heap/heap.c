@@ -1,21 +1,17 @@
 #include "heap.h"
-#include "kernel.h"
 #include "memory/memory.h"
 #include "status.h"
 #include <stdbool.h>
+#include <stdint.h>
 
 static int heap_validate_table(void *ptr, void *end, struct heap_table *table) {
-  int res = 0;
+  if (!ptr || !end || !table || !table->entries ||
+      (uintptr_t)end < (uintptr_t)ptr)
+    return -EINVARG;
 
-  size_t table_size = (size_t)(end - ptr);
+  size_t table_size = (uintptr_t)end - (uintptr_t)ptr;
   size_t total_blocks = table_size / NACREOS_HEAP_BLOCK_SIZE;
-  if (table->total != total_blocks) {
-    res = -EINVARG;
-    goto out;
-  }
-
-out:
-  return res;
+  return table->total == total_blocks ? 0 : -EINVARG;
 }
 
 static bool heap_validate_alignment(void *ptr) {
@@ -46,44 +42,35 @@ out:
   return res;
 }
 
-static uint32_t heap_align_value_to_upper(uint32_t val) {
-  if ((val % NACREOS_HEAP_BLOCK_SIZE) == 0)
-    return val;
-
-  val = (val - (val % NACREOS_HEAP_BLOCK_SIZE));
-  val += NACREOS_HEAP_BLOCK_SIZE;
-  return val;
-}
-
 static int heap_get_entry_type(HEAP_BLOCK_TABLE_ENTRY entry) {
   return entry & 0x0f;
 }
 
 int heap_get_start_block(struct heap *heap, uint32_t total_blocks) {
   struct heap_table *table = heap->table;
-  int bc = 0;
-  int bs = -1;
+  uint32_t bc = 0;
+  uint32_t bs = 0;
+
+  if (total_blocks == 0 || total_blocks > table->total)
+    return -ENOMEM;
 
   for (size_t i = 0; i < table->total; i++) {
     if (heap_get_entry_type(table->entries[i]) != HEAP_BLOCK_TABLE_ENTRY_FREE) {
       bc = 0;
-      bs = -1;
+      bs = 0;
       continue;
     }
 
     // We know this is free cuz continue above
-    if (bs == -1) {
+    if (bc == 0) {
       bs = i;
     }
     bc++;
     if (bc == total_blocks)
-      break;
+      return bs;
   }
 
-  if (bs == -1)
-    return -ENOMEM;
-
-  return bs;
+  return -ENOMEM;
 }
 
 void *heap_block_to_address(struct heap *heap, int block) {
@@ -104,7 +91,7 @@ void heap_mark_blocks_taken(struct heap *heap, int start_block,
   for (int i = start_block; i <= end_block; i++) {
     heap->table->entries[i] = entry;
     entry = HEAP_BLOCK_TABLE_ENTRY_TAKEN;
-    if (i != end_block - 1)
+    if (i != end_block)
       entry |= HEAP_BLOCK_HAS_NEXT;
   }
 }
@@ -125,6 +112,14 @@ out:
 
 void heap_mark_blocks_free(struct heap *heap, int starting_block) {
   struct heap_table *table = heap->table;
+  if (starting_block < 0 || starting_block >= (int)table->total)
+    return;
+
+  HEAP_BLOCK_TABLE_ENTRY first = table->entries[starting_block];
+  if ((first & HEAP_BLOCK_TABLE_ENTRY_TAKEN) == 0 ||
+      (first & HEAP_BLOCK_IS_FIRST) == 0)
+    return;
+
   for (int i = starting_block; i < (int)table->total; i++) {
     HEAP_BLOCK_TABLE_ENTRY entry = table->entries[i];
     table->entries[i] = HEAP_BLOCK_TABLE_ENTRY_FREE;
@@ -134,13 +129,24 @@ void heap_mark_blocks_free(struct heap *heap, int starting_block) {
 }
 
 int heap_address_to_block(struct heap *heap, void *address) {
-  return ((int)(address - heap->saddr)) / NACREOS_HEAP_BLOCK_SIZE;
+  uintptr_t start = (uintptr_t)heap->saddr;
+  uintptr_t value = (uintptr_t)address;
+  if (value < start || (value - start) % NACREOS_HEAP_BLOCK_SIZE != 0 ||
+      (value - start) / NACREOS_HEAP_BLOCK_SIZE >= heap->table->total)
+    return -1;
+  return (value - start) / NACREOS_HEAP_BLOCK_SIZE;
 }
 
 void *heap_malloc(struct heap *heap, size_t size) {
-  size_t aligned_size = heap_align_value_to_upper(size);
-  uint32_t total_blocks = aligned_size / NACREOS_HEAP_BLOCK_SIZE;
-  return heap_malloc_blocks(heap, total_blocks);
+  if (size == 0)
+    return 0;
+
+  size_t total_blocks = size / NACREOS_HEAP_BLOCK_SIZE;
+  if ((size % NACREOS_HEAP_BLOCK_SIZE) != 0)
+    total_blocks++;
+  if (total_blocks > UINT32_MAX)
+    return 0;
+  return heap_malloc_blocks(heap, (uint32_t)total_blocks);
 }
 
 void heap_free(struct heap *heap, void *ptr) {
