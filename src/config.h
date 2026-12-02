@@ -5,12 +5,15 @@
 #define KERNEL_DATA_SELECTOR 0x10
 #define KERNEL_CODE_SELECTOR 0x08
 
-// heap stuff
+/// Heap Stuff ///
 // 100MB heap size
 #define NACREOS_HEAP_SIZE_BYTES 104857600
 // 4KB block size
 #define NACREOS_HEAP_BLOCK_SIZE 4096
 #define NACREOS_HEAP_ADDRESS 0x01000000
 #define NACREOS_HEAP_TABLE_ADDRESS 0x00007e00
+
+/// Disk Stuff ///
+#define NACREOS_SECTOR_SIZE 512
 
 #endif

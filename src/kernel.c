@@ -16,6 +16,10 @@ void kernel_main() {
   terminal_status_message("Initilaizing KHeap.");
   kheap_init();
 
+  // initialize the disks
+  terminal_status_message("Initilaizing Disks.");
+  disk_search_and_init();
+
   // initialize the idt
   terminal_status_message("Initilaizing IDT.");
   idt_init();
