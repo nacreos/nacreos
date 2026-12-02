@@ -15,6 +15,7 @@ interrupt handling, a kernel heap, and paging. Future plans include a filesystem
 - [x] IDT is initialized and loaded, with assembly stubs for IRQ handling.
 - [x] x86 port-I/O helpers and a freestanding `memset` are available to the kernel.
 - [x] Master PIC setup enables interrupts; the keyboard IRQ handler prints a diagnostic.
+- [x] Basic ATA PIO disk reads are exposed through a disk abstraction for the primary master drive.
 - [x] Basic heap implementation using one byte per entry. Each entry stores its state, if it is first and if it has following blocks.
 - [x] Paging setup builds an identity map of the 4 GiB address space with 4 KiB pages, loads the page directory into CR3, and enables paging in CR0.
 
