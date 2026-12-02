@@ -28,6 +28,11 @@ void kernel_main() {
   terminal_status_message("Initializing paging.");
   kernel_chunk = paging_new_4gb(PAGING_IS_WRITEABLE | PAGING_IS_PRESENT |
                                 PAGING_ACCESS_FROM_ALL);
+  if (!kernel_chunk) {
+    terminal_error_message("Failed to create paging structures.");
+    for (;;)
+      __asm__ volatile("cli; hlt");
+  }
   paging_switch(paging_4gb_chunk_get_directory(kernel_chunk));
   enable_paging();
   terminal_status_message("Paging enabled.");
